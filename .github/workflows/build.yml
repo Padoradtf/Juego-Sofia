@@ -1,0 +1,68 @@
+name: Compilar APK Profesional
+
+on:
+  push:
+    branches: [ "principal" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Clonar Repositorio
+      uses: actions/checkout@v4
+
+    - name: Configurar Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-size: 20
+
+    - name: Instalar Cordova Nivel Profesional
+      run: npm install -g cordova
+
+    - name: Crear Estructura Nativa de Android
+      run: |
+        cordova create app com.padoradtf.juegosofia "El Mundo de Sofia"
+        cd app
+        cordova platform add android
+        
+    - name: Inyectar Permisos Reales sin Restricciones
+      run: |
+        sed -i '/<\/widget>/i \    <pref name="AllowInlineMediaPlayback" value="true" />' app/config.xml
+        sed -i '/<\/widget>/i \    <pref name="BackupWebStorage" value="local" />' app/config.xml
+        sed -i '/<\/platform>/i \        <config-file target="AndroidManifest.xml" parent="/*">' app/config.xml
+        sed -i '/<\/platform>/i \            <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />' app/config.xml
+        sed -i '/<\/platform>/i \            <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />' app/config.xml
+        sed -i '/<\/platform>/i \        </config-file>' app/config.xml
+
+    - name: Mover Código del Juego
+      run: |
+        rm -rf app/www/*
+        # Copiamos el archivo asegurando compatibilidad de nombre nativo
+        if [ -f "índice.html" ]; then
+          cp "índice.html" app/www/index.html
+        else
+          cp index.html app/www/index.html
+        fi
+
+    - name: Instalar Java (Necesario para compilar)
+      uses: actions/setup-java@v4
+      with:
+        distribution: 'temurin'
+        java-version: '17'
+
+    - name: Configurar Android SDK
+      uses: android-actions/setup-android@v3
+
+    - name: Construir APK Desbloqueado
+      run: |
+        cd app
+        cordova build android --max-workers=2
+
+    - name: Guardar y Entregar APK Listo para Celular
+      uses: actions/upload-artifact@v4
+      with:
+        name: Juego_Sofia_Profesional
+        path: app/platforms/android/app/build/outputs/apk/debug/app-debug.apk
+        
