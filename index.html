@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>El Mundo Mágico de Sofía</title>
+    <style>
+        :root {
+            --pink: #ff75a0;
+            --yellow: #fce38a;
+            --cyan: #95e1d3;
+            --purple: #b83b5e;
+        }
+        body {
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(to bottom, #ffebf0, #e8f4f8);
+            font-family: 'Arial Rounded MT Bold', -apple-system, sans-serif;
+            overflow: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        #welcome-screen {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            background: radial-gradient(circle, #ffebf0, #ffc4d6);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            text-align: center;
+        }
+        h1 {
+            color: #d83a6f;
+            font-size: 36px;
+            margin-bottom: 5px;
+            text-shadow: 2px 2px white;
+        }
+        .subtitle {
+            color: #6c5ce7;
+            font-size: 20px;
+            margin-bottom: 30px;
+            font-weight: bold;
+        }
+        .btn-start {
+            background-color: #ff477e;
+            color: white;
+            font-size: 24px;
+            font-weight: bold;
+            padding: 20px 40px;
+            border: none;
+            border-radius: 50px;
+            box-shadow: 0 10px 0 #d83a6f;
+            cursor: pointer;
+        }
+        #nav-menu {
+            position: fixed;
+            top: 10px;
+            left: 5%;
+            width: 90%;
+            display: flex;
+            justify-content: space-around;
+            z-index: 50;
+        }
+        .menu-btn {
+            background: white;
+            border: 3px solid #ff75a0;
+            border-radius: 20px;
+            font-size: 24px;
+            padding: 10px 15px;
+            box-shadow: 0 4px 0 #ff75a0;
+        }
+        .menu-btn.active {
+            background: #ff75a0;
+            color: white;
+        }
+        .game-zone {
+            display: none;
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+            box-sizing: border-box;
+            padding-top: 80px;
+        }
+        .game-zone.active {
+            display: block;
+        }
+        .balloon {
+            position: absolute;
+            width: 75px;
+            height: 95px;
+            border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
+            cursor: pointer;
+            bottom: -100px;
+            animation: floatUp 4s linear infinite;
+        }
+        .balloon:after {
+            content: "▲";
+            color: inherit;
+            font-size: 10px;
+            position: absolute;
+            bottom: -8px;
+            left: 32px;
+        }
+        @keyframes floatUp {
+            0% { bottom: -100px; transform: translateX(0); }
+            50% { transform: translateX(20px); }
+            100% { bottom: 105vh; transform: translateX(-20px); }
+        }
+        .grid-animals {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            padding: 20px;
+        }
+        .animal-card {
+            width: 120px;
+            height: 120px;
+            background: white;
+            margin: 15px;
+            border-radius: 25px;
+            border: 4px solid #95e1d3;
+            box-shadow: 0 8px 0 #75c2b4;
+            font-size: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .magic-particle {
+            position: absolute;
+            font-size: 40px;
+            pointer-events: none;
+            animation: popOut 0.6s ease-out forwards;
+        }
+        @keyframes popOut {
+            0% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+            100% { transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))) scale(0); opacity: 0; }
+        }
+        .tap-prompt {
+            text-align: center;
+            font-size: 22px;
+            color: #6c5ce7;
+            margin-top: 40px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="welcome-screen">
+        <h1>¡Hola Sofía! ✨</h1>
+        <div class="subtitle">Vamos a jugar</div>
+        <button class="btn-start" onclick="startGame()">▶️ TOCAR AQUÍ</button>
+    </div>
+
+    <div id="nav-menu">
+        <div id="btn-g1" class="menu-btn active" onclick="switchGame(1)">🎈</div>
+        <div id="btn-g2" class="menu-btn" onclick="switchGame(2)">🐱</div>
+        <div id="btn-g3" class="menu-btn" onclick="switchGame(3)">⭐</div>
+    </div>
+
+    <div id="game1" class="game-zone active"></div>
+
+    <div id="game2" class="game-zone">
+        <div class="grid-animals">
+            <div class="animal-card" onclick="playAnimal('gato', '¡Miau, miau!')">🐱</div>
+            <div class="animal-card" onclick="playAnimal('perro', '¡Guau, guau!')">🐶</div>
+            <div class="animal-card" onclick="playAnimal('pollito', '¡Pío, pío!')">🐥</div>
+            <div class="animal-card" onclick="playAnimal('león', '¡Roar!')">🦁</div>
+        </div>
+    </div>
+
+    <div id="game3" class="game-zone" onclick="createStars(event)">
+        <div class="tap-prompt">¡Sofía, toca la pantalla aquí! 👇</div>
+    </div>
+
+    <script>
+        const colors = [
+            { name: 'Rojo', hex: '#ff4a4a' },
+            { name: 'Azul', hex: '#3498db' },
+            { name: 'Verde', hex: '#2ecc71' },
+            { name: 'Amarillo', hex: '#f1c40f' },
+            { name: 'Morado', hex: '#9b59b6' },
+            { name: 'Naranja', hex: '#e67e22' }
+        ];
+
+        function speak(text) {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'es-ES';
+                utterance.rate = 1.1;
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+
+        function startGame() {
+            document.getElementById('welcome-screen').style.display = 'none';
+            speak("¡Hola Sofía! Vamos a jugar. ¡Explota los globos!");
+            initBalloons();
+        }
+
+        function switchGame(num) {
+            document.querySelectorAll('.game-zone').forEach(z => z.style.display = 'none');
+            document.querySelectorAll('.menu-btn').forEach(b => b.classList.remove('active'));
+            
+            document.getElementById(`game${num}`).style.display = 'block';
+            document.getElementById(`btn-g${num}`).classList.add('active');
+
+            if(num === 1) speak("¡A explotar globos!");
+            if(num === 2) speak("¿Cómo hacen los animales, Sofía?");
+            if(num === 3) speak("¡Toca para crear estrellas mágicas!");
+        }
+
+        function initBalloons() {
+            const container = document.getElementById('game1');
+            container.innerHTML = '';
+            for (let i = 0; i < 5; i++) {
+                setTimeout(spawnBalloon, i * 800);
+            }
+        }
+
+        function spawnBalloon() {
+            const container = document.getElementById('game1');
+            if(window.getComputedStyle(container).display === 'none') return;
+
+            const balloon = document.createElement('div');
+            const color = colors[Math.floor(Math.random() * colors.length)];
+            
+            balloon.className = 'balloon';
+            balloon.style.backgroundColor = color.hex;
+            balloon.style.color = color.hex;
+            balloon.style.left = Math.random() * 75 + '%';
+            balloon.style.animationDuration = (Math.random() * 2 + 3) + 's';
+
+            balloon.onclick = () => {
+                speak(color.name);
+                balloon.style.transform = 'scale(1.4)';
+                balloon.style.opacity = '0';
+                setTimeout(() => {
+                    balloon.remove();
+                    spawnBalloon();
+                }, 150);
+            };
+
+            balloon.addEventListener('animationiteration', () => {
+                balloon.remove();
+                spawnBalloon();
+            });
+
+            container.appendChild(balloon);
+        }
+
+        function playAnimal(name, sound) {
+            speak(`El ${name} hace ${sound}`);
+        }
+
+        function createStars(e) {
+            const container = document.getElementById('game3');
+            const starEmojis = ['⭐', '🌟', '✨', '🌸', '🍭'];
+            
+            for(let i = 0; i < 6; i++) {
+                const p = document.createElement('div');
+                p.className = 'magic-particle';
+                p.innerText = starEmojis[Math.floor(Math.random() * starEmojis.length)];
+                p.style.left = e.clientX + 'px';
+                p.style.top = e.clientY + 'px';
+                
+                const x = (Math.random() - 0.5) * 150 + 'px';
+                const y = (Math.random() - 0.5) * 150 + 'px';
+                p.style.setProperty('--x', x);
+                p.style.setProperty('--y', y);
+                
+                container.appendChild(p);
+                setTimeout(() => p.remove(), 600);
+            }
+        }
+    </script>
+</body>
+      </html>
+      
